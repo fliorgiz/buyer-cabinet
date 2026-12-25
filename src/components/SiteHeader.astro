@@ -1,0 +1,87 @@
+---
+import { SELLER } from '../domain/seller';
+
+interface Props {
+  /** Покупатель, от имени которого открыт кабинет. */
+  accountName: string;
+}
+
+const { accountName } = Astro.props;
+---
+
+<header class="top">
+  <div class="container top__inner">
+    <p class="brand">
+      <svg class="brand__mark" width="28" height="28" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+        <rect width="32" height="32" rx="8" fill="currentColor"></rect>
+        <circle cx="16" cy="16" r="7.5" fill="none" stroke="#fff" stroke-width="3.5"></circle>
+      </svg>
+      <span class="brand__name">{SELLER.shortName}</span>
+      <span class="brand__section">Кабинет покупателя</span>
+    </p>
+    <p class="account">
+      <span class="visually-hidden">Вы вошли как</span>
+      {accountName}
+    </p>
+  </div>
+</header>
+
+<style>
+  .top {
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .top__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 60px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .brand__mark {
+    flex: none;
+    color: var(--ink);
+  }
+
+  .brand__name {
+    font-weight: 650;
+    white-space: nowrap;
+  }
+
+  .brand__section {
+    padding-left: 10px;
+    color: var(--ink-mute);
+    white-space: nowrap;
+    border-left: 1px solid var(--line-strong);
+  }
+
+  .account {
+    font-size: 0.875rem;
+    color: var(--ink-soft);
+    text-align: right;
+  }
+
+  @media (max-width: 719px) {
+    .top__inner {
+      min-height: 52px;
+    }
+
+    .brand__section {
+      font-size: 0.875rem;
+    }
+
+    /* На телефоне покупатель и так назван в блоке «Плательщик», а место в шапке дороже. */
+    .account {
+      display: none;
+    }
+  }
+</style>

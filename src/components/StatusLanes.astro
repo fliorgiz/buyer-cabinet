@@ -1,0 +1,252 @@
+---
+/**
+ * Три оси состояния заявки рядом: обработка, оплата, отгрузка.
+ * У каждой свой статус, свои этапы и свой «владелец»: видно, что пройдено, что сейчас, что впереди и чей ход.
+ */
+import Icon from './Icon.astro';
+import Prose from './Prose.astro';
+import type { Scenario } from '../domain/scenarios';
+import { PAYMENT, PROCESSING, SHIPPING, laneSteps, type Axis, type StepState } from '../domain/statuses';
+
+interface Props {
+  scenario: Scenario;
+}
+
+const { scenario } = Astro.props;
+
+function lane<Status extends string>(axis: Axis<Status>, status: Status, caption: string) {
+  const steps = laneSteps(axis, status);
+  const isBuyer = axis.owner === 'buyer';
+  // Цвет оси говорит, чей сейчас ход: синий — работаем мы, тёплый — шаг за покупателем, зелёный — ось пройдена.
+  const tone = steps.every((step) => step.state === 'done')
+    ? 'done'
+    : steps.every((step) => step.state === 'upcoming')
+      ? 'idle'
+      : isBuyer
+        ? 'you'
+        : 'work';
+  return {
+    title: axis.title,
+    actor: isBuyer ? 'делаете вы' : 'делаем мы',
+    label: axis.statuses[status].label,
+    caption,
+    steps,
+    tone,
+  };
+}
+
+const lanes = [
+  lane(PROCESSING, scenario.processing, scenario.captions.processing),
+  lane(PAYMENT, scenario.payment, scenario.captions.payment),
+  lane(SHIPPING, scenario.shipping, scenario.captions.shipping),
+];
+
+/** Состояние этапа дублируется словом: для скринридера и для чтения страницы без стилей. */
+const STATE_TEXT: Record<StepState, string> = {
+  done: 'пройдено',
+  current: 'сейчас',
+  upcoming: 'впереди',
+};
+---
+
+<section class="lanes card" aria-labelledby="lanes-title">
+  <h2 id="lanes-title" class="lanes__title">Этапы заявки</h2>
+  <div class="lanes__grid">
+    {
+      lanes.map((item) => (
+        <section class:list={['lane', `lane--${item.tone}`]}>
+          <h3 class="lane__title">
+            {item.title}
+            <span class="lane__actor">{item.actor}</span>
+          </h3>
+          <p class="lane__status">{item.label}</p>
+          <p class="lane__caption">
+            <Prose text={item.caption} />
+          </p>
+          <ol class="lane__steps">
+            {item.steps.map((step) => (
+              <li
+                class:list={['step', `step--${step.state}`]}
+                aria-current={step.state === 'current' ? 'step' : undefined}
+              >
+                <span class="step__marker">{step.state === 'done' && <Icon name="check" size={14} />}</span>
+                <span class="step__label">
+                  {step.label}
+                  <span class="visually-hidden">: {STATE_TEXT[step.state]}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))
+    }
+  </div>
+</section>
+
+<style>
+  .lanes {
+    flex: 1;
+    padding: var(--pad);
+  }
+
+  .lanes__title {
+    font-size: 1.125rem;
+    font-weight: 650;
+    line-height: 1.3;
+  }
+
+  .lanes__grid {
+    display: grid;
+    gap: 20px;
+    margin-top: 16px;
+  }
+
+  .lane {
+    --tone: var(--ink-mute);
+    --tone-bg: var(--surface-sunken);
+  }
+
+  .lane--work {
+    --tone: var(--work);
+    --tone-bg: var(--work-bg);
+  }
+
+  .lane--you {
+    --tone: var(--you);
+    --tone-bg: var(--you-bg);
+  }
+
+  .lane--done {
+    --tone: var(--done);
+    --tone-bg: var(--done-bg);
+  }
+
+  .lane + .lane {
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+  }
+
+  .lane__title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--ink-mute);
+  }
+
+  .lane__actor {
+    font-weight: 400;
+  }
+
+  .lane__actor::before {
+    content: '· ';
+  }
+
+  .lane__status {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 3px 10px;
+    font-size: 0.9375rem;
+    font-weight: 650;
+    line-height: 1.35;
+    color: var(--tone);
+    background: var(--tone-bg);
+    border-radius: 999px;
+  }
+
+  .lane__caption {
+    margin-top: 6px;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    color: var(--ink-soft);
+    text-wrap: pretty;
+  }
+
+  .lane__steps {
+    margin-top: 14px;
+  }
+
+  .step {
+    position: relative;
+    display: grid;
+    grid-template-columns: 20px 1fr;
+    gap: 10px;
+    align-items: start;
+    padding-bottom: 12px;
+    font-size: 0.9375rem;
+    line-height: 20px;
+    color: var(--ink-mute);
+  }
+
+  .step:last-child {
+    padding-bottom: 0;
+  }
+
+  /* Соединительная линия между этапами. */
+  .step:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: 22px;
+    bottom: -2px;
+    left: 9px;
+    width: 2px;
+    background: var(--line-strong);
+    border-radius: 1px;
+  }
+
+  .step__marker {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    color: #fff;
+    background: var(--surface);
+    border: 2px solid var(--line-strong);
+    border-radius: 50%;
+  }
+
+  .step--done {
+    color: var(--ink);
+  }
+
+  .step--done .step__marker {
+    background: var(--done);
+    border-color: var(--done);
+  }
+
+  .step--done:not(:last-child)::after {
+    background: var(--done);
+  }
+
+  .step--current {
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .step--current .step__marker {
+    background: var(--tone);
+    border-color: var(--tone);
+    box-shadow: inset 0 0 0 4px var(--surface);
+  }
+
+  @media (min-width: 720px) {
+    .lanes__grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0;
+    }
+
+    .lane + .lane {
+      padding-top: 0;
+      padding-left: 24px;
+      border-top: 0;
+      border-left: 1px solid var(--line);
+    }
+
+    .lane:not(:last-child) {
+      padding-right: 24px;
+    }
+  }
+</style>

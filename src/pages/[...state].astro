@@ -1,0 +1,165 @@
+---
+/**
+ * Страница заявки. Каждое демо-состояние собирается в отдельную статическую страницу:
+ * учебные данные открываются с корня сайта, остальные состояния лежат по адресам вида /paid/.
+ */
+import DemoSwitcher from '../components/DemoSwitcher.astro';
+import ItemsCard from '../components/ItemsCard.astro';
+import PayerCard from '../components/PayerCard.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import StatusCard from '../components/StatusCard.astro';
+import StatusLanes from '../components/StatusLanes.astro';
+import SummaryCard from '../components/SummaryCard.astro';
+import { countPositions } from '../domain/plural';
+import { scenarios, type Scenario } from '../domain/scenarios';
+import Base from '../layouts/Base.astro';
+import { REPOSITORY_URL } from '../lib/site';
+
+export function getStaticPaths() {
+  return scenarios.map((scenario) => ({
+    params: { state: scenario.path.replace(/^\/|\/$/g, '') || undefined },
+    props: { scenario },
+  }));
+}
+
+interface Props {
+  scenario: Scenario;
+}
+
+const { scenario } = Astro.props;
+const { order } = scenario;
+---
+
+<Base
+  title={`Заявка № ${order.number} · Кабинет покупателя`}
+  description={`Заявка № ${order.number}: ${scenario.headline}. Статус обработки, позиции, итог и счёт.`}
+>
+  <DemoSwitcher current={scenario} />
+  <SiteHeader accountName={order.payer.name} />
+
+  <main id="main" class="container page">
+    <header class="page__head">
+      <h1 class="page__title">Заявка № {order.number}</h1>
+      <p class="page__meta">
+        {countPositions(order.items.length)}
+        <span class="page__payer-link">
+          · плательщик {order.payer.name} · <a href="#payer">реквизиты</a>
+        </span>
+      </p>
+    </header>
+
+    <div class="page__status"><StatusCard scenario={scenario} /></div>
+    <div class="page__summary"><SummaryCard scenario={scenario} /></div>
+    <div class="page__lanes"><StatusLanes scenario={scenario} /></div>
+    <div class="page__items"><ItemsCard scenario={scenario} /></div>
+    <div class="page__payer"><PayerCard payer={order.payer} /></div>
+  </main>
+
+  <footer class="container foot">
+    <p>Прототип для тестового задания. Все реквизиты и документы учебные, счёт не предназначен для оплаты.</p>
+    <p><a href={REPOSITORY_URL}>Исходный код на GitHub</a></p>
+  </footer>
+</Base>
+
+<style>
+  /*
+   * Телефон: одна колонка в порядке разметки: номер заявки, статус, итог и счета, этапы, позиции, плательщик.
+   * Покупатель сначала видит, что с заявкой и что от него нужно; реквизиты остаются справкой в конце,
+   * к ним ведёт ссылка под номером заявки.
+   */
+  .page {
+    display: grid;
+    gap: var(--gap);
+    padding-block: 24px 8px;
+  }
+
+  /* Карточки в одном ряду растягиваются на общую высоту. */
+  .page__status,
+  .page__summary,
+  .page__lanes,
+  .page__items,
+  .page__payer {
+    display: flex;
+    min-width: 0;
+  }
+
+  .page__status > :global(*),
+  .page__summary > :global(*),
+  .page__lanes > :global(*),
+  .page__items > :global(*),
+  .page__payer > :global(*) {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .page__title {
+    font-size: clamp(1.625rem, 1.3rem + 1.4vw, 2.125rem);
+    font-weight: 650;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+
+  .page__meta {
+    margin-top: 6px;
+    color: var(--ink-mute);
+  }
+
+  .page__meta a {
+    text-underline-offset: 3px;
+  }
+
+  /*
+   * Широкий экран: номер заявки и реквизиты плательщика стоят рядом, как шапка документа.
+   * Под ними статус и итог со счетами, затем этапы и позиции во всю ширину.
+   */
+  @media (min-width: 1040px) {
+    .page {
+      grid-template-columns: minmax(0, 1fr) 200px 380px;
+      grid-template-areas:
+        'head payer payer'
+        'status status summary'
+        'lanes lanes lanes'
+        'items items items';
+      padding-top: 32px;
+    }
+
+    .page__head {
+      grid-area: head;
+    }
+
+    .page__payer {
+      grid-area: payer;
+    }
+
+    .page__status {
+      grid-area: status;
+    }
+
+    .page__summary {
+      grid-area: summary;
+    }
+
+    .page__lanes {
+      grid-area: lanes;
+    }
+
+    .page__items {
+      grid-area: items;
+    }
+
+    /* Реквизиты уже видны рядом: ссылка на них не нужна. */
+    .page__payer-link {
+      display: none;
+    }
+  }
+
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 24px;
+    padding-block: 28px 40px;
+    font-size: 0.875rem;
+    color: var(--ink-mute);
+  }
+</style>

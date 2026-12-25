@@ -1,0 +1,15 @@
+---
+/**
+ * Фраза с суммами внутри. Сумма оборачивается в неразрывный блок,
+ * поэтому «131 786 ₽» не рвётся переносом строки посреди числа, а в тексте остаются обычные пробелы.
+ */
+import { splitMoney } from '../domain/money';
+
+interface Props {
+  text: string;
+}
+
+const parts = splitMoney(Astro.props.text);
+---
+
+{parts.map((part) => (part.isMoney ? <span class="money">{part.text}</span> : part.text))}

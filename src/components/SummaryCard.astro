@@ -1,0 +1,275 @@
+---
+/**
+ * Итог и оплата: сколько стоит то, что уже подобрано, окончательна ли сумма, какие счета выставлены и оплачены.
+ * Итог относится к подбору, счета к оплате: поэтому это две части одной карточки, а не одно число.
+ */
+import InvoiceDownload from './InvoiceDownload.astro';
+import Money from './Money.astro';
+import Prose from './Prose.astro';
+import { invoiceTotalKopecks, summarize } from '../domain/order';
+import { POSITION, formatIdRanges, plural } from '../domain/plural';
+import type { Scenario } from '../domain/scenarios';
+
+interface Props {
+  scenario: Scenario;
+}
+
+const { scenario } = Astro.props;
+const { order } = scenario;
+const { invoices } = order;
+const summary = summarize(order);
+
+const hasPrices = summary.matchedCount > 0;
+const isPartial = summary.pendingCount > 0;
+
+const totalLabel = !hasPrices
+  ? 'Итог'
+  : isPartial
+    ? `Итого по ${summary.matchedCount} ${plural(summary.matchedCount, POSITION.dativeMatched)}`
+    : 'Итого по заявке';
+
+const positionsOf = (ids: readonly number[]) => `${ids.length === 1 ? 'Позиция' : 'Позиции'} ${formatIdRanges(ids)}`;
+// Один счёт показываем крупно, с большой кнопкой. Несколько счетов становятся списком документов.
+const isList = invoices.length > 1;
+---
+
+<section class="summary card" aria-labelledby="summary-title">
+  <h2 id="summary-title" class="visually-hidden">Итог и оплата</h2>
+
+  <div class="total">
+    <p class="total__label">
+      {totalLabel}
+      {hasPrices && isPartial && <span class="total__flag">может измениться</span>}
+    </p>
+    {
+      hasPrices ? (
+        <p class="total__value">
+          <Money kopecks={summary.totalKopecks} />
+        </p>
+      ) : (
+        <p class="total__empty">Появится после подбора</p>
+      )
+    }
+    <p class="total__note"><Prose text={scenario.totalNote} /></p>
+  </div>
+
+  <div class="payment">
+    <h3 class="eyebrow">{isList ? 'Счета' : 'Счёт'}</h3>
+    {
+      isList && (
+        <dl class="balance">
+          {summary.paidKopecks > 0 && (
+            <div class="balance__row">
+              <dt>Оплачено</dt>
+              <dd>
+                <Money kopecks={summary.paidKopecks} />
+              </dd>
+            </div>
+          )}
+          {summary.dueKopecks > 0 && (
+            <div class="balance__row balance__row--due">
+              <dt>К оплате</dt>
+              <dd>
+                <Money kopecks={summary.dueKopecks} />
+              </dd>
+            </div>
+          )}
+        </dl>
+      )
+    }
+    {
+      invoices.length === 0 ? (
+        <p class="payment__empty">Счёта пока нет. Выставим его, когда подберём товары и узнаем цены.</p>
+      ) : (
+        <ul class:list={['invoices', isList && 'invoices--list']}>
+          {invoices.map((invoice) => (
+            <li class="invoice">
+              <div class="invoice__head">
+                <p class="invoice__title">Счёт № {invoice.number}</p>
+                <p class:list={['invoice__status', invoice.paid ? 'invoice__status--paid' : 'invoice__status--due']}>
+                  {invoice.paid ? 'Оплачен' : 'Не оплачен'}
+                </p>
+              </div>
+              <div class="invoice__line">
+                <p class="invoice__meta">
+                  {positionsOf(invoice.itemIds)} · <Money kopecks={invoiceTotalKopecks(order, invoice)} />
+                </p>
+                <InvoiceDownload invoice={invoice} variant={isList ? 'compact' : 'secondary'} />
+              </div>
+              {invoice.isTraining && <p class="invoice__note">{invoice.note}</p>}
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </div>
+</section>
+
+<style>
+  .summary {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .total {
+    padding: var(--pad);
+  }
+
+  .total__label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--ink-soft);
+  }
+
+  .total__flag {
+    padding: 2px 8px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--work);
+    background: var(--work-bg);
+    border-radius: 999px;
+  }
+
+  .total__value {
+    margin-top: 4px;
+    font-size: 2.25rem;
+    font-weight: 650;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+
+  .total__empty {
+    margin-top: 6px;
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--ink-mute);
+  }
+
+  .total__note {
+    margin-top: 10px;
+    font-size: 0.875rem;
+    color: var(--ink-soft);
+    text-wrap: pretty;
+  }
+
+  .payment {
+    flex: 1;
+    padding: 20px var(--pad) var(--pad);
+    background: var(--surface-sunken);
+    border-top: 1px solid var(--line);
+  }
+
+  .payment__empty {
+    margin-top: 8px;
+    font-size: 0.9375rem;
+    color: var(--ink-soft);
+  }
+
+  .balance {
+    display: grid;
+    gap: 4px;
+    margin-top: 10px;
+    font-size: 0.9375rem;
+  }
+
+  .balance__row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    color: var(--ink-soft);
+  }
+
+  .balance__row dd {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+
+  .balance__row--due dt,
+  .balance__row--due dd {
+    font-weight: 650;
+    color: var(--you);
+  }
+
+  .invoices {
+    display: grid;
+    gap: 16px;
+    margin-top: 10px;
+  }
+
+  .invoices--list {
+    gap: 12px;
+    margin-top: 14px;
+  }
+
+  .invoices--list .invoice {
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+  }
+
+  .invoice__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2px 12px;
+  }
+
+  .invoice__title {
+    font-weight: 650;
+    white-space: nowrap;
+  }
+
+  .invoice__status {
+    font-size: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .invoice__status--due {
+    color: var(--you);
+  }
+
+  .invoice__status--paid {
+    color: var(--done);
+  }
+
+  .invoice__meta {
+    margin-top: 2px;
+    font-size: 0.875rem;
+    color: var(--ink-soft);
+  }
+
+  .invoice__line :global(.button--secondary) {
+    width: 100%;
+    margin-top: 12px;
+  }
+
+  /* В списке счетов состав и кнопка стоят в одну строку. */
+  .invoices--list .invoice__line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    margin-top: 2px;
+  }
+
+  .invoices--list .invoice__meta {
+    margin-top: 0;
+  }
+
+  .invoice__note {
+    margin-top: 8px;
+    font-size: 0.8125rem;
+    color: var(--ink-mute);
+  }
+</style>

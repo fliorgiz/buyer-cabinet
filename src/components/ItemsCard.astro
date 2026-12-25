@@ -1,0 +1,619 @@
+---
+/**
+ * Позиции заявки: в каждой строке рядом то, что запросил покупатель, и то, что мы подобрали.
+ *
+ * Разметка одна: на широком экране это таблица, на узком каждая строка становится карточкой.
+ * Роли ARIA проставлены явно, потому что в карточном виде строки перестают быть табличными (display: grid),
+ * а читаться скринридером они должны по-прежнему как таблица с заголовками столбцов.
+ */
+import Icon from './Icon.astro';
+import Money from './Money.astro';
+import Prose from './Prose.astro';
+import { fractionDigitsFor } from '../domain/money';
+import { isMatched, summarize } from '../domain/order';
+import { POSITION, plural } from '../domain/plural';
+import type { Scenario } from '../domain/scenarios';
+
+interface Props {
+  scenario: Scenario;
+}
+
+const { scenario } = Astro.props;
+const { order } = scenario;
+const summary = summarize(order);
+
+const matched = order.items.filter(isMatched);
+const digits = fractionDigitsFor(matched.flatMap((item) => [item.unitPriceKopecks, item.lineTotalKopecks]));
+const hasPrices = summary.matchedCount > 0;
+const isPartial = summary.pendingCount > 0;
+const isShipped = scenario.shipping === 'shipped';
+
+const totalLabel = isPartial
+  ? `Итого по ${summary.matchedCount} ${plural(summary.matchedCount, POSITION.dativeMatched)}`
+  : 'Итого по заявке';
+---
+
+<section id="items" class="items card" aria-labelledby="items-title">
+  <header class="items__head">
+    <div>
+      <h2 id="items-title" class="items__title">Позиции заявки</h2>
+      <p class="items__lead">В каждой строке: что вы запросили и какой товар поставщика мы под это подобрали.</p>
+    </div>
+    <p class="items__counts">
+      {hasPrices && <span class="count count--matched">{summary.matchedCount} подобрано</span>}
+      {
+        isPartial && (
+          <span class="count count--pending">
+            {summary.pendingCount} {plural(summary.pendingCount, { one: 'ожидает', few: 'ожидают', many: 'ожидают' })}{' '}
+            подбора
+          </span>
+        )
+      }
+    </p>
+  </header>
+
+  <table class="table" role="table">
+    <caption class="visually-hidden">
+      Позиции заявки № {order.number}: что вы запросили и что мы подобрали
+    </caption>
+    <thead role="rowgroup">
+      <tr role="row">
+        <th role="columnheader" scope="col" class="col-num">№</th>
+        <th role="columnheader" scope="col" class="col-request">Вы запросили</th>
+        <th role="columnheader" scope="col" class="col-offer">Мы подобрали</th>
+        <th role="columnheader" scope="col" class="col-ship">Отгрузка</th>
+        <th role="columnheader" scope="col" class="col-qty">Кол-во</th>
+        <th role="columnheader" scope="col" class="col-price">Цена</th>
+        <th role="columnheader" scope="col" class="col-sum">Сумма</th>
+      </tr>
+    </thead>
+    <tbody role="rowgroup">
+      {
+        order.items.map((item) =>
+          isMatched(item) ? (
+            <tr role="row" class="row">
+              <td role="cell" class="cell cell--num">
+                <span class="cell__label" aria-hidden="true">Позиция</span>
+                {item.id}
+              </td>
+              <td role="cell" class="cell cell--request">
+                <span class="cell__label" aria-hidden="true">Вы запросили</span>
+                <span class="name">{item.clientName}</span>
+              </td>
+              <td role="cell" class="cell cell--offer">
+                <span class="cell__label" aria-hidden="true">Мы подобрали</span>
+                <span class="arrow">
+                  <Icon name="arrow-right" size={18} />
+                </span>
+                <span class="name name--offer">{item.supplierName}</span>
+                <span class="meta">Арт. {item.supplierSku}</span>
+              </td>
+              <td role="cell" class="cell cell--ship">
+                <span class="cell__label" aria-hidden="true">Отгрузка</span>
+                {isShipped ? (
+                  <span class="shipped">
+                    <Icon name="check" size={16} />
+                    Отгружено
+                  </span>
+                ) : (
+                  (item.shippingEta ?? 'Срок уточняем')
+                )}
+              </td>
+              <td role="cell" class="cell cell--qty">
+                <span class="cell__label" aria-hidden="true">Кол-во</span>
+                <span class="nowrap">
+                  {item.quantity} {item.unit}
+                </span>
+              </td>
+              <td role="cell" class="cell cell--price">
+                <span class="cell__label" aria-hidden="true">Цена</span>
+                <Money kopecks={item.unitPriceKopecks} digits={digits} />
+              </td>
+              <td role="cell" class="cell cell--sum">
+                <span class="cell__label" aria-hidden="true">Сумма</span>
+                <Money kopecks={item.lineTotalKopecks} digits={digits} />
+              </td>
+            </tr>
+          ) : (
+            <tr role="row" class="row row--pending">
+              <td role="cell" class="cell cell--num">
+                <span class="cell__label" aria-hidden="true">Позиция</span>
+                {item.id}
+              </td>
+              <td role="cell" class="cell cell--request">
+                <span class="cell__label" aria-hidden="true">Вы запросили</span>
+                <span class="name">{item.clientName}</span>
+              </td>
+              <td role="cell" class="cell cell--offer cell--waiting" colspan="2" aria-colspan="2">
+                <span class="cell__label" aria-hidden="true">Мы подобрали</span>
+                <span class="waiting">
+                  <Icon name="clock" size={16} />
+                  Подбираем товар
+                </span>
+                <span class="meta">Предложение и срок отгрузки появятся здесь.</span>
+              </td>
+              <td role="cell" class="cell cell--qty">
+                <span class="cell__label" aria-hidden="true">Кол-во</span>
+                <span class="nowrap">
+                  {item.quantity} {item.unit}
+                </span>
+              </td>
+              <td role="cell" class="cell cell--noprice" colspan="2" aria-colspan="2">
+                <span class="cell__label" aria-hidden="true">Цена и сумма</span>
+                <span class="noprice__line">Цена появится после подбора.</span>
+                {hasPrices && <span class="noprice__line">В итог пока не входит.</span>}
+              </td>
+            </tr>
+          ),
+        )
+      }
+    </tbody>
+    {
+      hasPrices && (
+        <tfoot role="rowgroup">
+          <tr role="row" class="total-row">
+            <th role="rowheader" scope="row" class="total-row__label" colspan="5" aria-colspan="5">
+              {totalLabel}
+              {isPartial && <span class="total-row__flag">может измениться</span>}
+            </th>
+            <td role="cell" class="total-row__sum" colspan="2" aria-colspan="2">
+              <Money kopecks={summary.totalKopecks} digits={digits} />
+            </td>
+          </tr>
+        </tfoot>
+      )
+    }
+  </table>
+
+  <p class="items__note"><Prose text={scenario.totalNote} /></p>
+</section>
+
+<style>
+  .items {
+    scroll-margin-top: 16px;
+  }
+
+  .items__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 10px 24px;
+    padding: var(--pad) var(--pad) 16px;
+  }
+
+  .items__title {
+    font-size: 1.125rem;
+    font-weight: 650;
+    line-height: 1.3;
+  }
+
+  .items__lead {
+    max-width: 80ch;
+    margin-top: 4px;
+    font-size: 0.875rem;
+    color: var(--ink-mute);
+  }
+
+  .items__counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .count {
+    padding: 3px 10px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    white-space: nowrap;
+    border-radius: 999px;
+  }
+
+  .count--matched {
+    color: var(--done);
+    background: var(--done-bg);
+  }
+
+  .count--pending {
+    color: var(--work);
+    background: var(--work-bg);
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+    line-height: 1.4;
+  }
+
+  /* В числовых столбцах разряды стоят друг под другом. */
+  .cell--num,
+  .cell--qty,
+  .cell--price,
+  .cell--sum,
+  .total-row__sum {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cell__label {
+    display: block;
+    margin-bottom: 2px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+  }
+
+  /* Длинные названия переносятся по словам, а строки выравниваются так, чтобы в конце не повисало одно слово. */
+  .name {
+    display: block;
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+  }
+
+  .name--offer {
+    font-weight: 600;
+  }
+
+  .meta {
+    display: block;
+    margin-top: 3px;
+    font-size: 0.8125rem;
+    color: var(--ink-mute);
+  }
+
+  .nowrap {
+    white-space: nowrap;
+  }
+
+  .arrow {
+    display: none;
+    color: #a4a79f;
+  }
+
+  .cell--ship {
+    font-size: 0.875rem;
+    color: var(--ink-soft);
+  }
+
+  .shipped {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+    color: var(--done);
+  }
+
+  /*
+   * Позиция без предложения: спокойный «рабочий» цвет и объяснение словами.
+   * Ни нуля, ни прочерка, ни красного: это не бесплатный товар и не ошибка, а работа, которая ещё идёт.
+   */
+  .row--pending {
+    background: var(--work-tint);
+  }
+
+  .waiting {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+    color: var(--work);
+  }
+
+  .cell--noprice {
+    font-size: 0.8125rem;
+    color: var(--ink-soft);
+  }
+
+  .noprice__line {
+    display: block;
+  }
+
+  .total-row__flag {
+    display: inline-block;
+    margin-left: 10px;
+    padding: 2px 8px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    white-space: nowrap;
+    color: var(--work);
+    background: var(--work-bg);
+    border-radius: 999px;
+  }
+
+  .items__note {
+    padding: 0 var(--pad) var(--pad);
+    font-size: 0.875rem;
+    color: var(--ink-soft);
+    text-wrap: pretty;
+  }
+
+  /* Узкий экран: каждая строка становится карточкой, подписи столбцов переезжают внутрь ячеек. */
+  @media (max-width: 1199px) {
+    .table,
+    .table tbody,
+    .table tfoot {
+      display: block;
+    }
+
+    .table thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-areas:
+        'num num num'
+        'request request request'
+        'offer offer offer'
+        'ship ship ship'
+        'qty price sum';
+      gap: 12px 8px;
+      padding: 16px var(--pad);
+      border-top: 1px solid var(--line);
+    }
+
+    .row--pending {
+      grid-template-areas:
+        'num num num'
+        'request request request'
+        'offer offer offer'
+        'qty noprice noprice';
+    }
+
+    .cell {
+      display: block;
+      min-width: 0;
+      padding: 0;
+    }
+
+    .cell--num {
+      display: flex;
+      grid-area: num;
+      gap: 6px;
+      align-items: baseline;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--ink-mute);
+    }
+
+    .cell--num .cell__label {
+      margin: 0;
+      font-size: inherit;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+
+    .cell--request {
+      grid-area: request;
+      color: var(--ink-soft);
+    }
+
+    .cell--offer {
+      grid-area: offer;
+    }
+
+    /* В карточке запрос стоит над предложением: связь показывает стрелка вниз в подписи. */
+    .cell--offer .cell__label::before {
+      content: '↓ ';
+    }
+
+    .cell--ship {
+      grid-area: ship;
+    }
+
+    .cell--qty {
+      grid-area: qty;
+    }
+
+    .cell--price {
+      grid-area: price;
+      text-align: center;
+    }
+
+    .cell--sum {
+      grid-area: sum;
+      font-weight: 650;
+      text-align: right;
+    }
+
+    .cell--noprice {
+      grid-area: noprice;
+    }
+
+    .total-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px 12px;
+      padding: 16px var(--pad);
+      border-top: 2px solid var(--ink);
+    }
+
+    .total-row > * {
+      display: block;
+      padding: 0;
+      font-weight: 500;
+      text-align: left;
+    }
+
+    .total-row__label {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 10px;
+    }
+
+    .total-row__flag {
+      margin-left: 0;
+    }
+
+    .total-row__sum {
+      font-size: 1.25rem;
+      font-weight: 650;
+    }
+
+    .items__note {
+      padding-top: 0;
+    }
+  }
+
+  /* Планшет: запрос и предложение встают рядом, числа уходят в одну строку под ними. */
+  @media (min-width: 640px) and (max-width: 1199px) {
+    .row {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-template-areas:
+        'num num num num num num'
+        'request request request offer offer offer'
+        'ship ship ship qty price sum';
+      gap: 12px 16px;
+    }
+
+    .row--pending {
+      grid-template-areas:
+        'num num num num num num'
+        'request request request offer offer offer'
+        '. . . qty noprice noprice';
+    }
+
+    .cell--offer .cell__label::before {
+      content: '→ ';
+    }
+
+    .cell--price {
+      text-align: right;
+    }
+  }
+
+  /* Широкий экран: таблица. */
+  @media (min-width: 1200px) {
+    .table {
+      table-layout: fixed;
+    }
+
+    .cell__label {
+      display: none;
+    }
+
+    .table th,
+    .table td {
+      padding: 14px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .table thead th {
+      padding-block: 10px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--ink-mute);
+      white-space: nowrap;
+      background: var(--surface-sunken);
+      border-block: 1px solid var(--line);
+    }
+
+    .table th:first-child,
+    .table td:first-child {
+      padding-left: var(--pad);
+    }
+
+    .table th:last-child,
+    .table td:last-child {
+      padding-right: var(--pad);
+    }
+
+    .row + .row > td {
+      border-top: 1px solid var(--line);
+    }
+
+    /* Названиям товаров достаётся всё место, которое не нужно числам. */
+    .col-num {
+      width: 60px;
+    }
+
+    .col-request {
+      width: 24%;
+    }
+
+    .col-ship {
+      width: 164px;
+    }
+
+    .col-qty {
+      width: 80px;
+    }
+
+    .col-price {
+      width: 104px;
+    }
+
+    .col-sum {
+      width: 136px;
+    }
+
+    .cell--num {
+      color: var(--ink-mute);
+    }
+
+    /* Стрелка между столбцами: строка читается как «запросили → подобрали». */
+    .table .col-offer,
+    .table .cell--offer {
+      position: relative;
+      padding-left: 48px;
+    }
+
+    .arrow {
+      position: absolute;
+      top: 15px;
+      left: 12px;
+      display: block;
+    }
+
+    .col-qty,
+    .col-price,
+    .col-sum,
+    .cell--qty,
+    .cell--price,
+    .cell--sum,
+    .cell--noprice,
+    .total-row__label,
+    .total-row__sum {
+      text-align: right !important;
+      white-space: nowrap;
+    }
+
+    .cell--sum {
+      font-weight: 600;
+    }
+
+    .total-row > * {
+      padding-block: 16px !important;
+      font-size: 1rem;
+      border-top: 2px solid var(--ink);
+    }
+
+    .total-row__label {
+      font-weight: 500;
+    }
+
+    .total-row__sum {
+      font-size: 1.25rem !important;
+      font-weight: 650;
+    }
+
+    .items__note {
+      max-width: 70ch;
+      margin-left: auto;
+      text-align: right;
+    }
+  }
+</style>

@@ -1,0 +1,13 @@
+---
+import { formatRub, toRubValue, type FractionDigits } from '../domain/money';
+
+interface Props {
+  kopecks: number;
+  /** Показывать ли копейки: для таблицы решается один раз на весь столбец. */
+  digits?: FractionDigits;
+}
+
+const { kopecks, digits = 0 } = Astro.props;
+---
+
+<data class="money" value={toRubValue(kopecks)}>{formatRub(kopecks, digits)}</data>

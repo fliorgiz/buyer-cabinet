@@ -1,0 +1,205 @@
+---
+/**
+ * Демо-переключатель состояний заявки. Это инструмент прототипа, а не часть кабинета:
+ * он вынесен в отдельную тёмную полосу над интерфейсом. Каждое состояние: отдельная страница, поэтому здесь обычные ссылки.
+ */
+import { scenarios, type Scenario } from '../domain/scenarios';
+import { withBase } from '../lib/paths';
+
+interface Props {
+  current: Scenario;
+}
+
+const { current } = Astro.props;
+---
+
+<aside class="demo" aria-label="Демо-режим прототипа">
+  <div class="container demo__inner">
+    <p class="demo__title">
+      <span class="demo__badge">Демо</span>
+      <span id="demo-states-label">Состояние заявки</span>
+    </p>
+    <ol class="demo__list" aria-labelledby="demo-states-label">
+      {
+        scenarios.map((scenario, index) => (
+          <li>
+            <a
+              class="demo__link"
+              href={withBase(scenario.path)}
+              aria-current={scenario.id === current.id ? 'page' : undefined}
+            >
+              <span class="demo__num">{index + 1}</span>
+              <span class="demo__label">
+                {scenario.switcherLabel}
+                {scenario.isTrainingData && <span class="demo__tag">данные задания</span>}
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+    <p class="demo__note">{current.demoNote}</p>
+  </div>
+</aside>
+
+<style>
+  .demo {
+    color: #e9eaee;
+    background: var(--ink);
+    font-size: 0.875rem;
+  }
+
+  .demo__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 20px;
+    padding-block: 12px;
+  }
+
+  .demo__title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 500;
+  }
+
+  .demo__badge {
+    padding: 2px 8px;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink);
+    background: #ffd76a;
+    border-radius: 6px;
+  }
+
+  .demo__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .demo__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 4px 14px 4px 6px;
+    color: inherit;
+    text-decoration: none;
+    border: 1px solid rgb(255 255 255 / 0.22);
+    border-radius: 999px;
+  }
+
+  .demo__link:hover {
+    border-color: rgb(255 255 255 / 0.6);
+  }
+
+  .demo__link:focus-visible {
+    outline-color: #ffd76a;
+    border-radius: 999px;
+  }
+
+  .demo__num {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    background: rgb(255 255 255 / 0.12);
+    border-radius: 50%;
+  }
+
+  /* Состояние с данными задания помечено всегда: из любого другого видно, где исходная точка. */
+  .demo__tag {
+    margin-left: 6px;
+    padding: 1px 7px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--ink);
+    background: #ffd76a;
+    border-radius: 999px;
+  }
+
+  .demo__link[aria-current='page'] {
+    font-weight: 600;
+    color: var(--ink);
+    background: #fff;
+    border-color: #fff;
+  }
+
+  .demo__link[aria-current='page'] .demo__num {
+    color: #fff;
+    background: var(--ink);
+  }
+
+  .demo__note {
+    flex: 1 1 260px;
+    color: #b4b8c2;
+  }
+
+  @media (min-width: 1100px) {
+    .demo__note {
+      text-align: right;
+    }
+  }
+
+  /* Телефон: одна строка. Подпись видна у текущего состояния, остальные остаются номерами (текст доступен скринридеру). */
+  @media (max-width: 719px) {
+    .demo__inner {
+      align-items: flex-start;
+      gap: 8px 10px;
+      padding-block: 10px;
+    }
+
+    /* Сначала сам переключатель, под ним пометка «Демо» и пояснение к состоянию. */
+    .demo__list {
+      order: -1;
+      flex-basis: 100%;
+    }
+
+    .demo__title > span:last-child {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .demo__link:not([aria-current='page']) {
+      padding: 4px 5px;
+    }
+
+    .demo__link:not([aria-current='page']) .demo__label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .demo__note {
+      flex: 1 1 0;
+      font-size: 0.8125rem;
+      line-height: 1.4;
+    }
+
+    /* На телефоне о данных задания говорит строка под переключателем. */
+    .demo__tag {
+      display: none;
+    }
+  }
+
+  @media print {
+    .demo {
+      display: none;
+    }
+  }
+</style>

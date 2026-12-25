@@ -1,0 +1,162 @@
+---
+/**
+ * Реквизиты плательщика. На телефоне это карточка в конце страницы,
+ * на широком экране компактный блок рядом с номером заявки.
+ */
+import type { Payer } from '../domain/order';
+
+interface Props {
+  payer: Payer;
+}
+
+const { payer } = Astro.props;
+---
+
+<section id="payer" class="payer card" aria-labelledby="payer-title">
+  <div class="payer__head">
+    <h2 id="payer-title" class="eyebrow">Плательщик</h2>
+    <p class="payer__name">{payer.name}</p>
+  </div>
+  <dl class="payer__list">
+    <div class="payer__row">
+      <dt>ИНН</dt>
+      <dd class="payer__digits">{payer.inn}</dd>
+    </div>
+    <div class="payer__row">
+      <dt>КПП</dt>
+      <dd class="payer__digits">{payer.kpp}</dd>
+    </div>
+    <div class="payer__row payer__row--plain">
+      <dt>Адрес</dt>
+      <dd>{payer.address}</dd>
+    </div>
+    <div class="payer__row payer__row--plain">
+      <dt>Email</dt>
+      <dd>{payer.email}</dd>
+    </div>
+  </dl>
+  {payer.isFictional && <p class="payer__note">{payer.note}</p>}
+</section>
+
+<style>
+  .payer {
+    padding: var(--pad);
+    scroll-margin-top: 16px;
+  }
+
+  .payer__name {
+    margin-top: 6px;
+    font-size: 1.0625rem;
+    font-weight: 650;
+    line-height: 1.35;
+  }
+
+  .payer__list {
+    display: grid;
+    gap: 8px;
+    margin-top: 14px;
+    font-size: 0.9375rem;
+  }
+
+  .payer__row {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .payer__row dt {
+    color: var(--ink-mute);
+  }
+
+  .payer__row dd {
+    overflow-wrap: anywhere;
+  }
+
+  .payer__digits {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .payer__note {
+    margin-top: 14px;
+    padding-top: 12px;
+    font-size: 0.8125rem;
+    color: var(--ink-mute);
+    border-top: 1px solid var(--line);
+  }
+
+  /* Широкий экран: без рамки, тремя плотными строками справа от номера заявки, как шапка документа. */
+  @media (min-width: 1040px) {
+    .payer {
+      padding: 0;
+      text-align: right;
+      background: none;
+      border: 0;
+      border-radius: 0;
+    }
+
+    .payer__head {
+      display: flex;
+      align-items: baseline;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .payer__name {
+      margin-top: 0;
+      font-size: 1rem;
+    }
+
+    /*
+     * Две строки по два реквизита: ИНН и КПП, под ними адрес и почта.
+     * Перенос между парами делает пустой элемент во всю ширину, поставленный между ними через order.
+     */
+    .payer__list {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 0 8px;
+      margin-top: 2px;
+      font-size: 0.875rem;
+      color: var(--ink-soft);
+    }
+
+    .payer__list::before {
+      content: '';
+      flex-basis: 100%;
+      order: 1;
+    }
+
+    .payer__row {
+      display: flex;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .payer__row:nth-child(n + 3) {
+      order: 2;
+    }
+
+    .payer__row:nth-child(even)::before {
+      content: '·';
+      margin-right: 3px;
+      color: var(--ink-mute);
+    }
+
+    /* Адрес и почта понятны без подписи: она остаётся только для скринридера. */
+    .payer__row--plain dt {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .payer__note {
+      margin-top: 2px;
+      padding-top: 0;
+      font-size: 0.75rem;
+      border-top: 0;
+    }
+  }
+</style>
