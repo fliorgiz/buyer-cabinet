@@ -23,8 +23,7 @@ const sizeKb = publicFileSizeKb(invoice.url);
   {
     variant === 'compact' ? (
       <span class="button__text">
-        Скачать<span class="visually-hidden"> счёт № {invoice.number},</span> PDF
-        <span class="visually-hidden">, {sizeKb} КБ</span>
+        Скачать<span class="visually-hidden"> счёт № {invoice.number},</span> PDF<span class="visually-hidden">, {sizeKb} КБ</span>
       </span>
     ) : (
       <>
@@ -85,6 +84,13 @@ const sizeKb = publicFileSizeKb(invoice.url);
     font-size: 0.8125rem;
     font-weight: 400;
     opacity: 0.75;
+  }
+
+  /* На самом узком телефоне формат и размер файла не помещаются рядом с подписью. */
+  @media (max-width: 359px) {
+    .button__meta {
+      display: none;
+    }
   }
 
   /* С мышью кнопке в списке счетов не нужна высота под палец. */
