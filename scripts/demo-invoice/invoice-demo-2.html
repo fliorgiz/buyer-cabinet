@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <title>Учебный счёт DEMO-853933-2</title>
+    <meta name="author" content="Прототип кабинета покупателя" />
+    <!--
+      Исходник условного второго счёта для демо-состояний «Новый счёт» и «Заказ отгружен».
+      В материалах задания этого документа нет: он повторяет вид учебного счёта invoice-demo.pdf
+      и нужен, чтобы кнопка скачивания работала и для смоделированного счёта.
+      PDF собирается из этого файла командой из README (раздел «Учебные и условные материалы»).
+    -->
+    <style>
+      @page {
+        size: A4;
+        margin: 0;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        position: relative;
+        width: 210mm;
+        height: 297mm;
+        padding: 15mm 15mm 0;
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 9pt;
+        line-height: 1.35;
+        color: #1c2333;
+      }
+
+      h1 {
+        margin: 0;
+        padding-left: 2mm;
+        font-size: 22pt;
+        line-height: 1.2;
+        color: #1f2a44;
+      }
+
+      .number {
+        margin: 2.5mm 0 0;
+        padding-left: 2mm;
+        font-size: 9.5pt;
+        font-weight: bold;
+      }
+
+      .warning {
+        margin: 5mm 0 0;
+        padding: 4mm;
+        font-size: 9.5pt;
+        font-weight: bold;
+        background: #fdf1d7;
+        border: 0.3mm solid #f0d99a;
+      }
+
+      .parties {
+        margin: 6mm 0 0;
+        padding-left: 2mm;
+        font-size: 9.5pt;
+        line-height: 1.6;
+      }
+
+      .parties p {
+        margin: 0;
+      }
+
+      table {
+        width: 100%;
+        margin-top: 6mm;
+        border-collapse: collapse;
+        font-size: 8.5pt;
+      }
+
+      th,
+      td {
+        padding: 3mm 2.5mm;
+        text-align: left;
+        vertical-align: top;
+      }
+
+      th {
+        padding-block: 3.5mm;
+        font-size: 9.5pt;
+        color: #1f2a44;
+        background: #e9edf3;
+      }
+
+      td {
+        border-bottom: 0.2mm solid #e3e6ec;
+      }
+
+      .col-num {
+        width: 10.5mm;
+      }
+
+      .col-qty {
+        width: 16.5mm;
+      }
+
+      .col-price {
+        width: 31mm;
+      }
+
+      .col-sum {
+        width: 35mm;
+      }
+
+      .total {
+        margin: 6mm 2mm 0 0;
+        font-size: 18pt;
+        font-weight: bold;
+        line-height: 1.2;
+        color: #1f2a44;
+        text-align: right;
+      }
+
+      .notes {
+        padding-left: 2mm;
+        font-size: 8.5pt;
+      }
+
+      .notes p {
+        margin: 1.5mm 0 0;
+      }
+
+      .notes p + p {
+        margin-top: 4mm;
+      }
+
+      footer {
+        position: absolute;
+        right: 15mm;
+        bottom: 9mm;
+        left: 15mm;
+        display: flex;
+        justify-content: space-between;
+        font-size: 8.5pt;
+        color: #6b7385;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>УЧЕБНЫЙ СЧЁТ</h1>
+    <p class="number">DEMO-853933-2 / Заявка №853933</p>
+
+    <p class="warning">ВЫМЫШЛЕННЫЕ ДАННЫЕ. НЕ ДЛЯ РЕАЛЬНЫХ ПЛАТЕЖЕЙ.</p>
+
+    <div class="parties">
+      <p>Поставщик: ООО Учебный поставщик (вымышленная организация).</p>
+      <p>Плательщик: ООО Учебный покупатель</p>
+      <p>Тестовые ИНН 0000000000 / КПП 000000000</p>
+      <p>Учебный адрес, дом 0 / buyer@example.com</p>
+      <p>Банковские реквизиты не указаны: документ учебный.</p>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th class="col-num">№</th>
+          <th>Товар поставщика</th>
+          <th class="col-qty">Кол-во</th>
+          <th class="col-price">Цена, руб.</th>
+          <th class="col-sum">Сумма, руб.</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>10</td>
+          <td>Тройник ПВХ для наружной канализации DN160/110, 45°</td>
+          <td>4 шт.</td>
+          <td>1 450,00</td>
+          <td>5 800,00</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p class="total">Итого к оплате: 5 800,00 руб.</p>
+
+    <div class="notes">
+      <p>Учебная сумма; отдельное начисление НДС не предусмотрено.</p>
+      <p>Счёт выставлен на позицию 10 заявки №853933. Позиции 1-9 включены в счёт DEMO-853933.</p>
+      <p>
+        Условный документ для демо-состояния прототипа кабинета покупателя: товар и цена позиции 10 смоделированы,
+        в материалах задания этого счёта нет.
+      </p>
+    </div>
+
+    <footer>
+      <span>Учебный документ / Вымышленные реквизиты / Не для реальных платежей</span>
+      <span>1</span>
+    </footer>
+  </body>
+</html>
