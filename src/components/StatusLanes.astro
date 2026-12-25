@@ -17,7 +17,7 @@ const { scenario } = Astro.props;
 function lane<Status extends string>(axis: Axis<Status>, status: Status, caption: string) {
   const steps = laneSteps(axis, status);
   const isBuyer = axis.owner === 'buyer';
-  // Цвет оси говорит, чей сейчас ход: синий — работаем мы, тёплый — шаг за покупателем, зелёный — ось пройдена.
+  // Цвет оси говорит, чей сейчас ход. Синий: работаем мы. Тёплый: шаг за покупателем. Зелёный: ось пройдена.
   const tone = steps.every((step) => step.state === 'done')
     ? 'done'
     : steps.every((step) => step.state === 'upcoming')
@@ -247,6 +247,17 @@ const STATE_TEXT: Record<StepState, string> = {
 
     .lane:not(:last-child) {
       padding-right: 24px;
+    }
+  }
+
+  /* Три узкие колонки: «делаем мы» не помещается рядом с названием оси и уходит на свою строку, уже без точки. */
+  @media (min-width: 720px) and (max-width: 899px) {
+    .lane__title {
+      flex-direction: column;
+    }
+
+    .lane__actor::before {
+      content: none;
     }
   }
 </style>

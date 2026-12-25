@@ -1,0 +1,66 @@
+---
+/**
+ * Страница для несуществующего адреса. Собирается в 404.html, и хостинг отдаёт её вместо своей заглушки:
+ * человек с устаревшей ссылкой видит, что он в том же кабинете, и может вернуться к заявке.
+ */
+import SiteHeader from '../components/SiteHeader.astro';
+import { trainingOrder } from '../domain/scenarios';
+import Base from '../layouts/Base.astro';
+import { withBase } from '../lib/paths';
+
+const order = trainingOrder;
+---
+
+<Base title="Страница не найдена · Кабинет покупателя" description="Такой страницы в кабинете покупателя нет.">
+  <SiteHeader accountName={order.payer.name} />
+
+  <main id="main" class="container missing">
+    <section class="missing__card card">
+      <p class="eyebrow">Ошибка 404</p>
+      <h1 class="missing__title">Такой страницы нет</h1>
+      <p class="missing__text">Возможно, ссылка устарела или в адресе опечатка. С вашей заявкой всё в порядке.</p>
+      <a class="missing__link" href={withBase('/')}>Открыть заявку № {order.number}</a>
+    </section>
+  </main>
+</Base>
+
+<style>
+  .missing {
+    padding-block: 32px 48px;
+  }
+
+  .missing__card {
+    max-width: 640px;
+    padding: var(--pad);
+  }
+
+  .missing__title {
+    margin-top: 8px;
+    font-size: clamp(1.5rem, 1.25rem + 1vw, 1.875rem);
+    font-weight: 650;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+  }
+
+  .missing__text {
+    margin-top: 10px;
+    color: var(--ink-soft);
+  }
+
+  .missing__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+    margin-top: 20px;
+    padding: 10px 20px;
+    font-weight: 600;
+    color: #fff;
+    text-decoration: none;
+    background: var(--ink);
+    border-radius: var(--radius-sm);
+  }
+
+  .missing__link:hover {
+    background: #2b2f38;
+  }
+</style>
