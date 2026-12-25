@@ -23,7 +23,7 @@ const sizeKb = publicFileSizeKb(invoice.url);
   {
     variant === 'compact' ? (
       <span class="button__text">
-        Скачать<span class="visually-hidden"> счёт № {invoice.number},</span> PDF<span class="visually-hidden">, {sizeKb} КБ</span>
+        Скачать<span class="visually-hidden"> счёт № {invoice.number},</span> PDF<span class="visually-hidden"> ({sizeKb} КБ)</span>
       </span>
     ) : (
       <>
