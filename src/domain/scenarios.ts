@@ -23,7 +23,7 @@ import {
   type OrderItem,
   type PendingItem,
 } from './order';
-import { POSITION, countOfPositions, countPositions, plural } from './plural';
+import { POSITION, countOfPositions, plural } from './plural';
 import {
   paymentStatusOf,
   processingStatusOf,
@@ -58,8 +58,10 @@ export interface Scenario {
   next: string;
   /** Короткие пояснения под статусом каждой оси. */
   captions: { processing: string; payment: string; shipping: string };
-  /** Пояснение к итогу: почему он такой и изменится ли. */
+  /** Пояснение к итогу одной фразой: окончательный ли он. Стоит и рядом с итогом, и под списком позиций. */
   totalNote: string;
+  /** Продолжение пояснения: как итог изменится или уже изменился. Показывается один раз, рядом с итогом. */
+  totalDetails?: string;
 }
 
 /** Учебная заявка: данные задания без изменений, прошедшие проверку целостности. */
@@ -146,7 +148,11 @@ function buildScenarios(): Scenario[] {
   const allOf = countOfPositions(full.matchedCount, full.totalCount);
   const forMatched = `${partial.matchedCount} ${plural(partial.matchedCount, POSITION.accusativeMatched)}`;
   const paidPositions = `${firstInvoice.itemIds.length} ${plural(firstInvoice.itemIds.length, POSITION.accusativePaid)}`;
-  const totalNotFinal = `Итог не окончательный: позиция ${pendingItem.id} ещё подбирается и в сумму не входит. Когда подберём, итог вырастет на её стоимость, и на неё выставим отдельный счёт.`;
+  const totalNotFinal = {
+    totalNote: `Итог не окончательный: позиция ${pendingItem.id} ещё подбирается и в сумму не входит.`,
+    totalDetails: `Когда подберём, итог вырастет на её стоимость. На ${pendingRef} выставим отдельный счёт, а сумма уже выставленного счёта не изменится.`,
+  };
+  const trainingPdfNote = 'В PDF первого счёта написано «не оплачено»: это учебный файл.';
 
   const drafts: Omit<Scenario, 'processing' | 'payment'>[] = [
     {
@@ -158,16 +164,16 @@ function buildScenarios(): Scenario[] {
       order: received,
       shipping: 'not_started',
       headline: 'Заявка принята, скоро начнём подбор',
-      body: `Мы получили вашу заявку на ${received.items.length} ${plural(received.items.length, POSITION.accusative)}. Под каждую подберём товар у поставщиков: предложения, цены и сроки отгрузки появятся на этой странице.`,
+      body: `Мы получили вашу заявку на ${received.items.length} ${plural(received.items.length, POSITION.accusative)}. Для каждой подберём товар у поставщиков: предложения, цены и сроки отгрузки появятся на этой странице.`,
       action: {
         required: false,
         title: 'Сейчас ничего',
-        text: 'Счёт выставим, когда подберём товары.',
+        text: 'Оплата понадобится позже, когда выставим счёт.',
       },
       next: `Подберём товары и выставим счёт. Сообщим об этом на ${email}.`,
       captions: {
         processing: 'Подбор скоро начнётся',
-        payment: 'Выставим счёт, когда подберём товары',
+        payment: 'Появится после подбора товаров',
         shipping: 'Начнётся после оплаты',
       },
       totalNote: 'Итог появится, когда подберём товары и узнаем цены.',
@@ -181,11 +187,11 @@ function buildScenarios(): Scenario[] {
       order: matching,
       shipping: 'not_started',
       headline: `Подобрали ${matchedOf}`,
-      body: `${pendingNamed} ещё подбираем у поставщиков. Чтобы не задерживать заказ, уже выставили счёт на ${forMatched}.`,
+      body: `${pendingNamed} ещё подбираем у поставщиков. Чтобы не задерживать отгрузку, уже выставили счёт на ${forMatched}.`,
       action: {
         required: true,
         title: `Оплатить счёт на ${firstTotal}`,
-        text: `Ждать ${pendingRef} не нужно: срок отгрузки считается от оплаты, а на неё выставим отдельный счёт.`,
+        text: `Ждать ${pendingRef} не нужно: на неё выставим отдельный счёт. Срок отгрузки отсчитывается от оплаты.`,
       },
       next: `После оплаты соберём и отгрузим ${forMatched}. Когда подберём ${pendingRef}, сообщим на ${email}.`,
       captions: {
@@ -193,18 +199,17 @@ function buildScenarios(): Scenario[] {
         payment: `Счёт на ${firstTotal} не оплачен`,
         shipping: 'Начнётся после оплаты',
       },
-      totalNote: totalNotFinal,
+      ...totalNotFinal,
     },
     {
       id: 'paid',
       path: '/paid/',
       switcherLabel: 'Счёт оплачен',
       isTrainingData: false,
-      demoNote:
-        'Смоделировано: оплата счёта получена. PDF остаётся учебным файлом из задания, поэтому в нём написано «не оплачено».',
+      demoNote: 'Смоделировано: оплата счёта получена. В PDF написано «не оплачено»: это учебный файл из задания.',
       order: paid,
       shipping: 'preparing',
-      headline: `Оплата получена, собираем ${countPositions(firstInvoice.itemIds.length)}`,
+      headline: `Оплата получена, собираем ${firstInvoice.itemIds.length} ${plural(firstInvoice.itemIds.length, POSITION.accusative)}`,
       body: `Счёт на ${firstTotal} оплачен. Собираем подобранные позиции: срок отгрузки указан у каждой. ${pendingNamed} ещё подбираем.`,
       action: {
         required: false,
@@ -217,47 +222,48 @@ function buildScenarios(): Scenario[] {
         payment: `Счёт на ${firstTotal} оплачен`,
         shipping: `Собираем ${paidPositions}`,
       },
-      totalNote: totalNotFinal,
+      ...totalNotFinal,
     },
     {
       id: 'second-invoice',
       path: '/second-invoice/',
       switcherLabel: 'Новый счёт',
       isTrainingData: false,
-      demoNote: `Смоделировано: у позиции ${pendingItem.id} условные товар и цена, на неё выставлен условный второй счёт.`,
+      demoNote: `Смоделировано: у позиции ${pendingItem.id} условные товар, цена и срок, на неё выставлен условный второй счёт. ${trainingPdfNote}`,
       order: invoicedTwice,
       shipping: 'preparing',
       headline: 'Подобрали последнюю позицию',
-      body: `Для позиции ${pendingItem.id} подобрали «${DEMO_OFFER.supplierName}»: ${pendingItem.quantity} ${pendingItem.unit} на ${secondTotal}. Итог заявки вырос до ${fullTotal}. Первые ${countPositions(firstInvoice.itemIds.length)} оплачены, мы их собираем.`,
+      body: `Для позиции ${pendingItem.id} подобрали «${DEMO_OFFER.supplierName}»: ${pendingItem.quantity} ${pendingItem.unit} на ${secondTotal}. Итог заявки вырос до ${fullTotal}. Позиции первого счёта оплачены, мы их собираем.`,
       action: {
         required: true,
         title: `Оплатить счёт на ${secondTotal}`,
-        text: `На ${pendingRef} выставлен отдельный счёт № ${secondInvoice.number}. Первый счёт уже оплачен, платить по нему повторно не нужно.`,
+        text: `На ${pendingRef} выставили отдельный счёт № ${secondInvoice.number}. Первый счёт уже оплачен, платить по нему повторно не нужно.`,
       },
-      next: `После оплаты соберём и отгрузим ${pendingRef}: срок указан в таблице. Остальные позиции отгрузим в прежние сроки.`,
+      next: `После оплаты соберём и отгрузим ${pendingRef}, срок указан рядом с ней. Остальные позиции отгрузим в прежние сроки.`,
       captions: {
         processing: `Подобрано ${allOf}`,
         payment: `Оплачено ${firstTotal}, к оплате ещё ${secondTotal}`,
         shipping: `Собираем ${paidPositions}`,
       },
-      totalNote: `Итог окончательный: подобраны все позиции. К прежним ${firstTotal} добавилась позиция ${pendingItem.id}: ${secondTotal}.`,
+      totalNote: 'Итог окончательный: подобраны все позиции.',
+      totalDetails: `К прежним ${firstTotal} добавились ${secondTotal} за ${pendingRef}.`,
     },
     {
       id: 'shipped',
       path: '/shipped/',
       switcherLabel: 'Заказ отгружен',
       isTrainingData: false,
-      demoNote: `Смоделировано: условные данные позиции ${pendingItem.id}, оба счёта оплачены, заказ отгружен.`,
+      demoNote: `Смоделировано: условные данные позиции ${pendingItem.id}, оба счёта оплачены, заказ отгружен. ${trainingPdfNote}`,
       order: completed,
       shipping: 'shipped',
       headline: 'Заказ отгружен',
-      body: `Все ${countPositions(full.totalCount)} заявки оплачены и отгружены. Заявка выполнена.`,
+      body: 'Все позиции заявки оплачены и отгружены.',
       action: {
         required: false,
-        title: 'Сейчас ничего',
-        text: 'Оба счёта оплачены, заказ отгружен.',
+        title: 'Больше ничего',
+        text: 'Оба счёта оплачены.',
       },
-      next: 'Заявка выполнена. Счета остаются доступны для скачивания.',
+      next: 'Заявка выполнена. Счета по-прежнему можно скачать на этой странице.',
       captions: {
         processing: `Подобрано ${allOf}`,
         payment: `Оба счёта оплачены: ${fullTotal}`,

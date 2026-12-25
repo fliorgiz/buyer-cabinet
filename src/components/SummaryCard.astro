@@ -28,6 +28,8 @@ const totalLabel = !hasPrices
     ? `Итого по ${summary.matchedCount} ${plural(summary.matchedCount, POSITION.dativeMatched)}`
     : 'Итого по заявке';
 
+const totalNote = [scenario.totalNote, scenario.totalDetails].filter(Boolean).join(' ');
+
 const positionsOf = (ids: readonly number[]) => `${ids.length === 1 ? 'Позиция' : 'Позиции'} ${formatIdRanges(ids)}`;
 // Один счёт показываем крупно, с большой кнопкой. Несколько счетов становятся списком документов.
 const isList = invoices.length > 1;
@@ -50,7 +52,7 @@ const isList = invoices.length > 1;
         <p class="total__empty">Появится после подбора</p>
       )
     }
-    <p class="total__note"><Prose text={scenario.totalNote} /></p>
+    {hasPrices && <p class="total__note"><Prose text={totalNote} /></p>}
   </div>
 
   <div class="payment">

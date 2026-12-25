@@ -27,6 +27,13 @@ const digits = fractionDigitsFor(matched.flatMap((item) => [item.unitPriceKopeck
 const hasPrices = summary.matchedCount > 0;
 const isPartial = summary.pendingCount > 0;
 const isShipped = scenario.shipping === 'shipped';
+const isMatchingStarted = scenario.processing !== 'received';
+
+const pendingLabel = `${summary.pendingCount} ${plural(summary.pendingCount, { one: 'ожидает', few: 'ожидают', many: 'ожидают' })} подбора`;
+const waitingLabel = isMatchingStarted ? 'Подбираем товар' : 'Ожидает подбора';
+const lead = isMatchingStarted
+  ? 'У каждой позиции: что вы запросили и какой товар поставщика мы подобрали.'
+  : 'Здесь то, что вы запросили. Подобранный товар поставщика появится у каждой позиции.';
 
 const totalLabel = isPartial
   ? `Итого по ${summary.matchedCount} ${plural(summary.matchedCount, POSITION.dativeMatched)}`
@@ -37,18 +44,11 @@ const totalLabel = isPartial
   <header class="items__head">
     <div>
       <h2 id="items-title" class="items__title">Позиции заявки</h2>
-      <p class="items__lead">В каждой строке: что вы запросили и какой товар поставщика мы под это подобрали.</p>
+      <p class="items__lead">{lead}</p>
     </div>
     <p class="items__counts">
       {hasPrices && <span class="count count--matched">{summary.matchedCount} подобрано</span>}
-      {
-        isPartial && (
-          <span class="count count--pending">
-            {summary.pendingCount} {plural(summary.pendingCount, { one: 'ожидает', few: 'ожидают', many: 'ожидают' })}{' '}
-            подбора
-          </span>
-        )
-      }
+      {isPartial && <span class="count count--pending">{pendingLabel}</span>}
     </p>
   </header>
 
@@ -125,12 +125,12 @@ const totalLabel = isPartial
                 <span class="name">{item.clientName}</span>
               </td>
               <td role="cell" class="cell cell--offer cell--waiting" colspan="2" aria-colspan="2">
-                <span class="cell__label" aria-hidden="true">Мы подобрали</span>
+                <span class="cell__label" aria-hidden="true">Предложение</span>
                 <span class="waiting">
                   <Icon name="clock" size={16} />
-                  Подбираем товар
+                  {waitingLabel}
                 </span>
-                <span class="meta">Предложение и срок отгрузки появятся здесь.</span>
+                <span class="meta">Товар поставщика и срок отгрузки появятся здесь.</span>
               </td>
               <td role="cell" class="cell cell--qty">
                 <span class="cell__label" aria-hidden="true">Кол-во</span>
@@ -165,7 +165,7 @@ const totalLabel = isPartial
     }
   </table>
 
-  <p class="items__note"><Prose text={scenario.totalNote} /></p>
+  <p class:list={['items__note', !hasPrices && 'items__note--alone']}><Prose text={scenario.totalNote} /></p>
 </section>
 
 <style>
@@ -329,6 +329,11 @@ const totalLabel = isPartial
     text-wrap: pretty;
   }
 
+  /* Без строки итога пояснение стоит сразу под позициями: отступ сверху ему нужен свой. */
+  .items__note--alone {
+    padding-top: 16px;
+  }
+
   /* Узкий экран: каждая строка становится карточкой, подписи столбцов переезжают внутрь ячеек. */
   @media (max-width: 1199px) {
     .table,
@@ -458,10 +463,6 @@ const totalLabel = isPartial
     .total-row__sum {
       font-size: 1.25rem;
       font-weight: 650;
-    }
-
-    .items__note {
-      padding-top: 0;
     }
   }
 
