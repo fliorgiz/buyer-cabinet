@@ -27,13 +27,14 @@ interface Props {
 }
 
 const { scenario } = Astro.props;
-const { order } = scenario;
+const { order, switcherLabel, isTrainingData } = scenario;
+
+// У каждого состояния свой заголовок вкладки, а смоделированные помечены и здесь.
+const title = `${switcherLabel}${isTrainingData ? '' : ' (демо)'} · Заявка № ${order.number} · Кабинет покупателя`;
+const description = `Заявка № ${order.number}. ${scenario.headline}. ${isTrainingData ? '' : 'Смоделированное демо-состояние. '}Статус обработки, позиции, итог и счёт.`;
 ---
 
-<Base
-  title={`Заявка № ${order.number} · Кабинет покупателя`}
-  description={`Заявка № ${order.number}: ${scenario.headline}. Статус обработки, позиции, итог и счёт.`}
->
+<Base title={title} description={description}>
   <DemoSwitcher current={scenario} />
   <SiteHeader accountName={order.payer.name} />
 
