@@ -71,7 +71,7 @@ const description = `Заявка № ${order.number}. ${scenario.headline}. ${i
   .page {
     display: grid;
     gap: var(--gap);
-    padding-block: 24px 8px;
+    padding-block: 16px 8px;
   }
 
   /* Карточки в одном ряду растягиваются на общую высоту. */
@@ -107,6 +107,12 @@ const description = `Заявка № ${order.number}. ${scenario.headline}. ${i
 
   .page__meta a {
     text-underline-offset: 3px;
+  }
+
+  @media (min-width: 720px) {
+    .page {
+      padding-top: 24px;
+    }
   }
 
   /*

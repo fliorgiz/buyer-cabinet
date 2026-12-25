@@ -136,6 +136,11 @@ const { payer } = Astro.props;
       order: 2;
     }
 
+    /* Настоящий адрес бывает длиннее учебного: он переносится и не наезжает на номер заявки. */
+    .payer__row--plain dd {
+      white-space: normal;
+    }
+
     .payer__row:nth-child(even)::before {
       content: '·';
       margin-right: 3px;
