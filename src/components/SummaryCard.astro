@@ -6,8 +6,8 @@
 import InvoiceDownload from './InvoiceDownload.astro';
 import Money from './Money.astro';
 import Prose from './Prose.astro';
+import { positionsLabel, totalLabel } from '../domain/labels';
 import { invoiceTotalKopecks, summarize } from '../domain/order';
-import { POSITION, formatIdRanges, plural } from '../domain/plural';
 import type { Scenario } from '../domain/scenarios';
 
 interface Props {
@@ -22,15 +22,8 @@ const summary = summarize(order);
 const hasPrices = summary.matchedCount > 0;
 const isPartial = summary.pendingCount > 0;
 
-const totalLabel = !hasPrices
-  ? 'Итог'
-  : isPartial
-    ? `Итого по ${summary.matchedCount} ${plural(summary.matchedCount, POSITION.dativeMatched)}`
-    : 'Итого по заявке';
-
 const totalNote = [scenario.totalNote, scenario.totalDetails].filter(Boolean).join(' ');
 
-const positionsOf = (ids: readonly number[]) => `${ids.length === 1 ? 'Позиция' : 'Позиции'} ${formatIdRanges(ids)}`;
 // Один счёт показываем крупно, с большой кнопкой. Несколько счетов становятся списком документов.
 const isList = invoices.length > 1;
 ---
@@ -40,7 +33,7 @@ const isList = invoices.length > 1;
 
   <div class="total">
     <p class="total__label">
-      {totalLabel}
+      {totalLabel(summary)}
       {hasPrices && isPartial && <span class="total__flag">может измениться</span>}
     </p>
     {
@@ -94,7 +87,7 @@ const isList = invoices.length > 1;
               </div>
               <div class="invoice__line">
                 <p class="invoice__meta">
-                  {positionsOf(invoice.itemIds)} · <Money kopecks={invoiceTotalKopecks(order, invoice)} />
+                  {positionsLabel(invoice.itemIds)} · <Money kopecks={invoiceTotalKopecks(order, invoice)} />
                 </p>
                 <InvoiceDownload invoice={invoice} variant={isList ? 'compact' : 'secondary'} />
               </div>
@@ -267,6 +260,14 @@ const isList = invoices.length > 1;
 
   .invoices--list .invoice__meta {
     margin-top: 0;
+  }
+
+  /* На узком телефоне кнопка у всех счетов стоит под составом, а не у каждого по-своему. */
+  @media (max-width: 389px) {
+    .invoices--list .invoice__line {
+      flex-direction: column;
+      align-items: flex-start;
+    }
   }
 
   .invoice__note {

@@ -9,9 +9,9 @@
 import Icon from './Icon.astro';
 import Money from './Money.astro';
 import Prose from './Prose.astro';
+import { pendingLabel, totalLabel } from '../domain/labels';
 import { fractionDigitsFor } from '../domain/money';
 import { isMatched, summarize } from '../domain/order';
-import { POSITION, plural } from '../domain/plural';
 import type { Scenario } from '../domain/scenarios';
 
 interface Props {
@@ -29,15 +29,10 @@ const isPartial = summary.pendingCount > 0;
 const isShipped = scenario.shipping === 'shipped';
 const isMatchingStarted = scenario.processing !== 'received';
 
-const pendingLabel = `${summary.pendingCount} ${plural(summary.pendingCount, { one: 'ожидает', few: 'ожидают', many: 'ожидают' })} подбора`;
 const waitingLabel = isMatchingStarted ? 'Подбираем товар' : 'Ожидает подбора';
 const lead = isMatchingStarted
   ? 'У каждой позиции: что вы запросили и какой товар поставщика мы подобрали.'
   : 'Здесь то, что вы запросили. Подобранный товар поставщика появится у каждой позиции.';
-
-const totalLabel = isPartial
-  ? `Итого по ${summary.matchedCount} ${plural(summary.matchedCount, POSITION.dativeMatched)}`
-  : 'Итого по заявке';
 ---
 
 <section id="items" class="items card" aria-labelledby="items-title">
@@ -48,7 +43,7 @@ const totalLabel = isPartial
     </div>
     <p class="items__counts">
       {hasPrices && <span class="count count--matched">{summary.matchedCount} подобрано</span>}
-      {isPartial && <span class="count count--pending">{pendingLabel}</span>}
+      {isPartial && <span class="count count--pending">{pendingLabel(summary.pendingCount)}</span>}
     </p>
   </header>
 
@@ -86,7 +81,10 @@ const totalLabel = isPartial
                   <Icon name="arrow-right" size={18} />
                 </span>
                 <span class="name name--offer">{item.supplierName}</span>
-                <span class="meta">Арт. {item.supplierSku}</span>
+                <span class="meta">
+                  Арт. {item.supplierSku}
+                  {scenario.modelledItemIds.includes(item.id) && <span class="demo-tag">условные данные</span>}
+                </span>
               </td>
               <td role="cell" class="cell cell--ship">
                 <span class="cell__label" aria-hidden="true">Отгрузка</span>
@@ -153,7 +151,7 @@ const totalLabel = isPartial
         <tfoot role="rowgroup">
           <tr role="row" class="total-row">
             <th role="rowheader" scope="row" class="total-row__label" colspan="5" aria-colspan="5">
-              {totalLabel}
+              {totalLabel(summary)}
               {isPartial && <span class="total-row__flag">может измениться</span>}
             </th>
             <td role="cell" class="total-row__sum" colspan="2" aria-colspan="2">
@@ -460,7 +458,7 @@ const totalLabel = isPartial
       margin-left: 0;
     }
 
-    .total-row__sum {
+    .total-row > .total-row__sum {
       font-size: 1.25rem;
       font-weight: 650;
     }
@@ -579,16 +577,16 @@ const totalLabel = isPartial
       display: block;
     }
 
-    .col-qty,
-    .col-price,
-    .col-sum,
-    .cell--qty,
-    .cell--price,
-    .cell--sum,
-    .cell--noprice,
-    .total-row__label,
-    .total-row__sum {
-      text-align: right !important;
+    .table .col-qty,
+    .table .col-price,
+    .table .col-sum,
+    .table .cell--qty,
+    .table .cell--price,
+    .table .cell--sum,
+    .table .cell--noprice,
+    .table .total-row__label,
+    .table .total-row__sum {
+      text-align: right;
       white-space: nowrap;
     }
 
@@ -596,8 +594,8 @@ const totalLabel = isPartial
       font-weight: 600;
     }
 
-    .total-row > * {
-      padding-block: 16px !important;
+    .table .total-row > * {
+      padding-block: 16px;
       font-size: 1rem;
       border-top: 2px solid var(--ink);
     }
@@ -606,8 +604,8 @@ const totalLabel = isPartial
       font-weight: 500;
     }
 
-    .total-row__sum {
-      font-size: 1.25rem !important;
+    .table .total-row > .total-row__sum {
+      font-size: 1.25rem;
       font-weight: 650;
     }
 

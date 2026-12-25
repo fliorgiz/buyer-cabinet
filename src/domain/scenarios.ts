@@ -44,6 +44,8 @@ export interface Scenario {
   isTrainingData: boolean;
   /** Честная пометка для проверяющего: что в этом состоянии взято из задания, а что смоделировано. */
   demoNote: string;
+  /** Позиции, у которых товар, цена и срок придуманы для демонстрации: на странице они помечены. */
+  modelledItemIds: number[];
   order: Order;
   processing: ProcessingStatus;
   payment: PaymentStatus;
@@ -108,9 +110,9 @@ function buildScenarios(): Scenario[] {
   const matching = trainingOrder;
   const [firstInvoice] = matching.invoices;
   const [pendingItem, ...otherPending] = matching.items.filter((item) => !isMatched(item));
-  // Смоделированные состояния и их тексты написаны под учебную заявку: один счёт и одна позиция без предложения.
-  if (!firstInvoice || matching.invoices.length !== 1 || !pendingItem || otherPending.length > 0) {
-    throw new Error('Демо-состояния рассчитаны на учебную заявку: один счёт и одна позиция, ожидающая подбора');
+  // Смоделированные состояния и их тексты написаны под учебную заявку: один неоплаченный счёт и одна позиция без предложения.
+  if (!firstInvoice || firstInvoice.paid || matching.invoices.length !== 1 || !pendingItem || otherPending.length > 0) {
+    throw new Error('Демо-состояния рассчитаны на учебную заявку: один неоплаченный счёт и одна позиция, ожидающая подбора');
   }
 
   /** Заявка только что пришла: предложений и счетов ещё нет. */
@@ -154,7 +156,7 @@ function buildScenarios(): Scenario[] {
   };
   const trainingPdfNote = 'В PDF первого счёта написано «не оплачено»: это учебный файл.';
 
-  const drafts: Omit<Scenario, 'processing' | 'payment'>[] = [
+  const drafts: Omit<Scenario, 'processing' | 'payment' | 'modelledItemIds'>[] = [
     {
       id: 'received',
       path: '/received/',
@@ -237,7 +239,7 @@ function buildScenarios(): Scenario[] {
       action: {
         required: true,
         title: `Оплатить счёт на ${secondTotal}`,
-        text: `На ${pendingRef} выставили отдельный счёт № ${secondInvoice.number}. Первый счёт уже оплачен, платить по нему повторно не нужно.`,
+        text: `На ${pendingRef} выставили отдельный счёт. Первый уже оплачен, платить по нему повторно не нужно.`,
       },
       next: `После оплаты соберём и отгрузим ${pendingRef}, срок указан рядом с ней. Остальные позиции отгрузим в прежние сроки.`,
       captions: {
@@ -263,7 +265,7 @@ function buildScenarios(): Scenario[] {
         title: 'Больше ничего',
         text: 'Оба счёта оплачены.',
       },
-      next: 'Заявка выполнена. Счета по-прежнему можно скачать на этой странице.',
+      next: 'Заявка выполнена. Счета остаются на этой странице, их можно скачать.',
       captions: {
         processing: `Подобрано ${allOf}`,
         payment: `Оба счёта оплачены: ${fullTotal}`,
@@ -277,6 +279,7 @@ function buildScenarios(): Scenario[] {
     assertInvoicesConsistent(draft.order);
     return {
       ...draft,
+      modelledItemIds: draft.order.items.filter((item) => item.id === pendingItem.id && isMatched(item)).map((item) => item.id),
       processing: processingStatusOf(draft.order),
       payment: paymentStatusOf(draft.order),
     };

@@ -31,7 +31,7 @@ const { current } = Astro.props;
               <span class="demo__num">{index + 1}</span>
               <span class="demo__label">
                 {scenario.switcherLabel}
-                {scenario.isTrainingData && <span class="demo__tag">данные задания</span>}
+                {scenario.isTrainingData && <span class="demo-tag demo__tag">данные задания</span>}
               </span>
             </a>
           </li>
@@ -71,7 +71,7 @@ const { current } = Astro.props;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--ink);
-    background: #ffd76a;
+    background: var(--demo);
     border-radius: 6px;
   }
 
@@ -98,7 +98,7 @@ const { current } = Astro.props;
   }
 
   .demo__link:focus-visible {
-    outline-color: #ffd76a;
+    outline-color: var(--demo);
     border-radius: 999px;
   }
 
@@ -112,18 +112,6 @@ const { current } = Astro.props;
     font-variant-numeric: tabular-nums;
     background: rgb(255 255 255 / 0.12);
     border-radius: 50%;
-  }
-
-  /* Состояние с данными задания помечено всегда: из любого другого видно, где исходная точка. */
-  .demo__tag {
-    margin-left: 6px;
-    padding: 1px 7px;
-    font-size: 0.6875rem;
-    font-weight: 600;
-    white-space: nowrap;
-    color: var(--ink);
-    background: #ffd76a;
-    border-radius: 999px;
   }
 
   .demo__link[aria-current='page'] {
@@ -149,7 +137,7 @@ const { current } = Astro.props;
     }
   }
 
-  /* Телефон: одна строка. Подпись видна у текущего состояния, остальные остаются номерами (текст доступен скринридеру). */
+  /* Телефон: пять равных кнопок в один ряд. Подписи из двух слов встают в две строки, поэтому номера не нужны. */
   @media (max-width: 719px) {
     .demo__inner {
       align-items: flex-start;
@@ -159,6 +147,9 @@ const { current } = Astro.props;
 
     /* Сначала сам переключатель, под ним пометка «Демо» и пояснение к состоянию. */
     .demo__list {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 4px;
       order: -1;
       flex-basis: 100%;
     }
@@ -172,17 +163,32 @@ const { current } = Astro.props;
       white-space: nowrap;
     }
 
-    .demo__link:not([aria-current='page']) {
-      padding: 4px 5px;
+    .demo__link {
+      display: flex;
+      justify-content: center;
+      min-height: 44px;
+      padding: 4px 0;
+      font-size: 0.6875rem;
+      line-height: 1.25;
+      text-align: center;
+      border-radius: 10px;
     }
 
-    .demo__link:not([aria-current='page']) .demo__label {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
+    .demo__link:focus-visible {
+      border-radius: 10px;
+    }
+
+    .demo__link[aria-current='page'] {
+      font-weight: 500;
+    }
+
+    /* Каждое слово подписи на своей строке. */
+    .demo__label {
+      width: min-content;
+    }
+
+    .demo__num {
+      display: none;
     }
 
     .demo__note {
@@ -191,7 +197,7 @@ const { current } = Astro.props;
       line-height: 1.4;
     }
 
-    /* На телефоне о данных задания говорит строка под переключателем. */
+    /* Для пометки в кнопке нет места: о данных задания говорит строка под переключателем. */
     .demo__tag {
       display: none;
     }

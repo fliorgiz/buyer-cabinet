@@ -22,6 +22,8 @@
   --done: #156c3c; /* сделано */
   --done-bg: #e8f5ec;
 
+  --demo: #ffd76a; /* всё, что относится к демонстрации, а не к кабинету */
+
   --radius: 16px;
   --radius-sm: 10px;
   --gutter: 16px;
@@ -137,6 +139,19 @@ a {
 /* Сумма никогда не переносится: «131 786 ₽» читается одним куском. */
 .money {
   white-space: nowrap;
+}
+
+/* Пометка прототипа, а не кабинета: откуда взяты данные рядом с ней. */
+.demo-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--ink);
+  background: var(--demo);
+  border-radius: 999px;
 }
 
 .icon {

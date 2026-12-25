@@ -123,6 +123,26 @@ describe('смоделированные состояния', () => {
     }
   });
 
+  it('называют покупателю верные суммы', () => {
+    expect(getScenario('paid').captions.payment).toBe('Счёт на 131 786 ₽ оплачен');
+    const second = getScenario('second-invoice');
+    expect(second.action.title).toBe('Оплатить счёт на 5 800 ₽');
+    expect(second.body).toContain('Итог заявки вырос до 137 586 ₽');
+    expect(second.captions.payment).toBe('Оплачено 131 786 ₽, к оплате ещё 5 800 ₽');
+    expect(getScenario('shipped').captions.payment).toBe('Оба счёта оплачены: 137 586 ₽');
+  });
+
+  it('позиция с условным предложением помечена, позиции из задания нет', () => {
+    expect(scenarios.map((scenario) => scenario.modelledItemIds)).toEqual([[], [], [], [10], [10]]);
+  });
+
+  it('предупреждают, что в PDF оплаченного учебного счёта написано «не оплачено»', () => {
+    for (const scenario of scenarios) {
+      const isFirstPaid = scenario.order.invoices[0]?.paid ?? false;
+      expect(scenario.demoNote.includes('написано «не оплачено»'), scenario.id).toBe(isFirstPaid);
+    }
+  });
+
   it('честно помечены как смоделированные', () => {
     for (const scenario of scenarios.filter((candidate) => !candidate.isTrainingData)) {
       expect(scenario.demoNote, scenario.id).toMatch(/^Смоделировано:/);

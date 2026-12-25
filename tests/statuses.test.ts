@@ -66,6 +66,13 @@ describe('этапы на осях', () => {
     }
   });
 
+  it('у каждого статуса своё название', () => {
+    const labels = (axis: Axis<string>) => Object.values(axis.statuses).map((status) => status.label);
+    expect(labels(PROCESSING)).toEqual(['Заявка принята', 'Подбираем товары', 'Подбор завершён']);
+    expect(labels(PAYMENT)).toEqual(['Счёта пока нет', 'Ждём оплату', 'Оплачено']);
+    expect(labels(SHIPPING)).toEqual(['Ещё не началась', 'Собираем заказ', 'Отгружено']);
+  });
+
   it('оплата принадлежит покупателю, остальные оси продавцу', () => {
     expect([PROCESSING.owner, PAYMENT.owner, SHIPPING.owner]).toEqual(['seller', 'buyer', 'seller']);
   });
