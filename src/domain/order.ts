@@ -163,21 +163,27 @@ export function assertInvoicesConsistent(order: Pick<Order, 'items' | 'invoices'
   }
 }
 
+/** Тип обещает строку, но данные приходят снаружи: пустое поле не должно превратиться на странице в «undefined». */
+function requireText(value: unknown, field: string): string {
+  if (typeof value !== 'string' || value.trim() === '') fail(`${field}: значение не заполнено`);
+  return value;
+}
+
 function parseItem(raw: RawOrderItem): OrderItem {
-  const where = `позиция ${raw.id} («${raw.clientName}»)`;
+  if (!Number.isInteger(raw.id) || raw.id <= 0) {
+    fail(`номер позиции должен быть положительным целым числом, получено: ${raw.id}`);
+  }
+  const clientName = requireText(raw.clientName, `позиция ${raw.id}, наименование в заявке`);
+  const unit = requireText(raw.unit, `позиция ${raw.id}, единица измерения`);
+  const where = `позиция ${raw.id} («${clientName}»)`;
   if (!Number.isInteger(raw.quantity) || raw.quantity <= 0) {
     fail(`${where}: количество должно быть положительным целым числом`);
   }
-  const request: ItemRequest = {
-    id: raw.id,
-    clientName: raw.clientName,
-    quantity: raw.quantity,
-    unit: raw.unit,
-  };
+  const request: ItemRequest = { id: raw.id, clientName, quantity: raw.quantity, unit };
 
   if (raw.status === 'pending') {
-    const offerFields = [raw.supplierName, raw.supplierSku, raw.unitPriceKopecks, raw.lineTotalKopecks];
-    if (offerFields.some((value) => value !== null)) {
+    const offerFields = [raw.supplierName, raw.supplierSku, raw.unitPriceKopecks, raw.lineTotalKopecks, raw.shippingEta];
+    if (offerFields.some((value) => value != null)) {
       fail(`${where}: статус «ожидает подбора», но часть данных предложения уже заполнена`);
     }
     return { ...request, status: 'pending' };
@@ -185,14 +191,14 @@ function parseItem(raw: RawOrderItem): OrderItem {
 
   if (raw.status === 'matched') {
     const { supplierName, supplierSku, unitPriceKopecks, lineTotalKopecks } = raw;
-    if (supplierName === null || supplierSku === null || unitPriceKopecks === null || lineTotalKopecks === null) {
+    if (!supplierName?.trim() || !supplierSku?.trim() || unitPriceKopecks == null || lineTotalKopecks == null) {
       fail(`${where}: статус «подобрано», но в предложении не хватает товара, артикула, цены или суммы`);
     }
     if (!Number.isInteger(unitPriceKopecks) || unitPriceKopecks <= 0) {
       fail(`${where}: цена должна быть положительным целым числом копеек`);
     }
     if (lineTotalKopecks !== raw.quantity * unitPriceKopecks) {
-      fail(`${where}: сумма ${lineTotalKopecks} не равна количеству × цену (${raw.quantity} × ${unitPriceKopecks})`);
+      fail(`${where}: сумма ${lineTotalKopecks} не равна произведению количества и цены (${raw.quantity} × ${unitPriceKopecks})`);
     }
     return {
       ...request,
@@ -201,7 +207,7 @@ function parseItem(raw: RawOrderItem): OrderItem {
       supplierSku,
       unitPriceKopecks,
       lineTotalKopecks,
-      shippingEta: raw.shippingEta,
+      shippingEta: raw.shippingEta?.trim() ? raw.shippingEta : null,
     };
   }
 
@@ -216,12 +222,23 @@ function parsePaid(paymentStatus: string): boolean {
 
 /**
  * Превращает запись учётной системы в проверенную заявку.
- * Любое расхождение в цифрах останавливает сборку: лучше не опубликовать страницу, чем показать покупателю неверную сумму.
+ * Пустое обязательное поле или расхождение в цифрах останавливает сборку: лучше не опубликовать страницу, чем показать покупателю неверную сумму.
  */
 export function parseOrder(raw: RawOrder): Order {
   if (raw.currency !== 'RUB') {
     fail(`прототип умеет показывать только рубли, получена валюта «${raw.currency}»`);
   }
+  const number = requireText(raw.number, 'номер заявки');
+  if (!raw.payer) fail('в заявке нет плательщика');
+  for (const field of ['name', 'inn', 'kpp', 'address', 'email'] as const) {
+    requireText(raw.payer[field], `плательщик, поле ${field}`);
+  }
+  if (raw.invoice) {
+    for (const field of ['number', 'filename', 'url'] as const) {
+      requireText(raw.invoice[field], `счёт, поле ${field}`);
+    }
+  }
+  if (!Array.isArray(raw.items) || raw.items.length === 0) fail('в заявке нет ни одной позиции');
   const ids = new Set(raw.items.map((item) => item.id));
   if (ids.size !== raw.items.length) {
     fail('номера позиций в заявке повторяются');
@@ -229,7 +246,7 @@ export function parseOrder(raw: RawOrder): Order {
 
   const items = raw.items.map(parseItem);
   const paid = parsePaid(raw.paymentStatus);
-  if (paid && raw.invoice === null) {
+  if (paid && !raw.invoice) {
     fail('заявка отмечена оплаченной, но счёта в ней нет');
   }
   // Учётная система отдаёт один счёт и один статус оплаты на заявку. Состав счёта в записи не указан:
@@ -238,7 +255,7 @@ export function parseOrder(raw: RawOrder): Order {
     ? [{ ...raw.invoice, itemIds: items.filter(isMatched).map((item) => item.id), paid }]
     : [];
 
-  const order: Order = { number: raw.number, payer: raw.payer, invoices, items };
+  const order: Order = { number, payer: raw.payer, invoices, items };
   assertInvoicesConsistent(order);
 
   const summary = summarize(order);

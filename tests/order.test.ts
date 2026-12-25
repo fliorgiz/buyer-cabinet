@@ -91,6 +91,65 @@ describe('проверка целостности', () => {
     expect(() => parseOrder(raw)).toThrow(/processedCount/);
   });
 
+  it('ловит расхождение общего числа позиций', () => {
+    const raw = copyOfRaw();
+    raw.totalCount = 11;
+    expect(() => parseOrder(raw)).toThrow(/totalCount/);
+  });
+
+  it('ловит валюту, которую страница не умеет показывать', () => {
+    const raw = copyOfRaw();
+    raw.currency = 'USD';
+    expect(() => parseOrder(raw)).toThrow(/только рубли/);
+  });
+
+  it('ловит повтор номера позиции', () => {
+    const raw = copyOfRaw();
+    raw.items[1]!.id = 1;
+    expect(() => parseOrder(raw)).toThrow(/повторяются/);
+  });
+
+  it.each([0, -1, 1.5])('ловит количество %d', (quantity) => {
+    const raw = copyOfRaw();
+    raw.items[0]!.quantity = quantity;
+    expect(() => parseOrder(raw)).toThrow(/количество/);
+  });
+
+  it.each([0, 0.5])('ловит цену %d', (price) => {
+    const raw = copyOfRaw();
+    raw.items[0]!.unitPriceKopecks = price;
+    expect(() => parseOrder(raw)).toThrow(/цена должна быть/);
+  });
+
+  it('ловит срок отгрузки у позиции без предложения', () => {
+    const raw = copyOfRaw();
+    raw.items[9]!.shippingEta = '2-3 рабочих дня после оплаты';
+    expect(() => parseOrder(raw)).toThrow(/ожидает подбора/);
+  });
+
+  it.each<[string, (raw: any) => void, RegExp]>([
+    ['номера заявки', (raw) => delete raw.number, /номер заявки/],
+    ['плательщика', (raw) => (raw.payer = null), /нет плательщика/],
+    ['почты плательщика', (raw) => delete raw.payer.email, /поле email/],
+    ['номера счёта', (raw) => (raw.invoice.number = ''), /счёт, поле number/],
+    ['позиций', (raw) => delete raw.items, /ни одной позиции/],
+    ['номера позиции', (raw) => (raw.items[0].id = null), /номер позиции/],
+    ['наименования', (raw) => (raw.items[0].clientName = null), /позиция 1, наименование/],
+    ['единицы измерения', (raw) => delete raw.items[2].unit, /позиция 3, единица измерения/],
+    ['товара поставщика', (raw) => delete raw.items[0].supplierName, /не хватает/],
+  ])('ловит заявку без %s: «undefined» не попадёт на страницу', (_field, breakIt, message) => {
+    const raw = copyOfRaw();
+    breakIt(raw);
+    expect(() => parseOrder(raw)).toThrow(OrderDataError);
+    expect(() => parseOrder(raw)).toThrow(message);
+  });
+
+  it('неизвестный срок отгрузки не ошибка: предложение остаётся без срока', () => {
+    const raw = copyOfRaw();
+    raw.items[0]!.shippingEta = null;
+    expect(parseOrder(raw).items[0]).toMatchObject({ status: 'matched', shippingEta: null });
+  });
+
   it('ловит неизвестные статусы', () => {
     const withItemStatus = copyOfRaw();
     withItemStatus.items[0]!.status = 'draft';
