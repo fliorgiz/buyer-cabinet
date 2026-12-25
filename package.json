@@ -1,0 +1,27 @@
+{
+  "name": "buyer-cabinet",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Прототип кабинета покупателя: страница заявки со статусами обработки, позициями и счётом",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fontsource-variable/golos-text": "^5.3.1",
+    "astro": "^7.5.3"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/node": "^24.19.5",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}
